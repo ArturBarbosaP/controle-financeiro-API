@@ -414,6 +414,7 @@ namespace MoneyAPI.Services
             bool ultimoDiaMes = lancamentoDto.Data.Day == DateTime.DaysInMonth(lancamentoDto.Data.Year, lancamentoDto.Data.Month);
             decimal valorParcela = Math.Round(lancamentoDto.Valor / lancamentoDto.Parcelas, 2, MidpointRounding.AwayFromZero);
             decimal valorPrimeira = lancamentoDto.Valor - (valorParcela * (lancamentoDto.Parcelas - 1));
+            Guid identificador = Guid.CreateVersion7();
 
             if (lancamentoDto.CartaoId != null) //se tiver cartao, atualiza o limite e o valor parcelado
             {
@@ -427,6 +428,7 @@ namespace MoneyAPI.Services
                 lancamentoInsert.UsuarioId = usuarioId;
                 lancamentoInsert.Descricao = $"{i}/{lancamentoDto.Parcelas} {lancamentoDto.Descricao}";
                 lancamentoInsert.Valor = i == 1 ? valorPrimeira : valorParcela;
+                lancamentoInsert.Identificador = identificador;
 
                 DateOnly novaData = lancamentoDto.Data.AddMonths(i - 1);
                 int dia = ultimoDiaMes
@@ -448,11 +450,13 @@ namespace MoneyAPI.Services
         private async Task InsertFixo(RequestLancamentoDto lancamentoDto, int usuarioId, Conta conta, Conta? contaDestino, Cartao? cartao) //pr_AdicionarFixo no banco antigo
         {
             bool ultimoDiaMes = lancamentoDto.Data.Day == DateTime.DaysInMonth(lancamentoDto.Data.Year, lancamentoDto.Data.Month);
+            Guid identificador = Guid.CreateVersion7();
 
             for (int mes = lancamentoDto.Data.Month; mes <= 12; mes++)
             {
                 Lancamento lancamentoInsert = _mapper.Map<Lancamento>(lancamentoDto);
                 lancamentoInsert.UsuarioId = usuarioId;
+                lancamentoInsert.Identificador = identificador;
 
                 int dia = ultimoDiaMes
                     ? DateTime.DaysInMonth(lancamentoDto.Data.Year, mes)
