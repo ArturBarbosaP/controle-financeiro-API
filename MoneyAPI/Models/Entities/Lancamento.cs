@@ -35,5 +35,7 @@
         public int? ContaDestinoId { get; set; }
 
         public Conta? ContaDestino { get; set; }
+
+        public Guid? Identificador { get; set; }
     }
 }

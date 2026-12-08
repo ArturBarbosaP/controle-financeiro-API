@@ -49,6 +49,12 @@ namespace MoneyAPI.Data.Map
                 .HasColumnType("tinyint(1)")
                 .IsRequired();
 
+            builder.Property(x => x.Identificador)
+                .HasColumnName("IDENTIFICADOR")
+                .HasColumnType("char(36)")
+                .IsRequired(false)
+                .IsFixedLength();
+
             //relacionamentos
 
             builder.Property(x => x.CategoriaId)
