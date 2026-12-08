@@ -90,12 +90,7 @@ namespace MoneyAPI.Repositories
         {
             return await _context.Lancamentos
                 .Where(u => u.UsuarioId == usuarioId)
-                .Where(l => l.ContaId == lancamento.ContaId
-                    && l.ContaDestinoId == lancamento.ContaDestinoId
-                    && l.CartaoId == lancamento.CartaoId
-                    && l.CategoriaId == lancamento.CategoriaId
-                    && l.Descricao == lancamento.Descricao
-                    && l.Tipo == lancamento.Tipo
+                .Where(l => Guid.Equals(l.Identificador, lancamento.Identificador)
                     && l.Data >= lancamento.Data
                     && l.Fixo)
                 .ToListAsync();
