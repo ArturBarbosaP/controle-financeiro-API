@@ -18,6 +18,7 @@ namespace MoneyAPI.Services.Interfaces
         Task<ResponseDto> UpdateParceladoAsync(int id, RequestLancamentoDto lancamentoDto, int usuarioId);
         Task<ResponseDto> DeleteAsync(int id, int usuarioId);
         Task<ResponseDto> DeleteFixoAsync(int id, int usuarioId);
+        Task<ResponseDto> DeleteParceladoAsync(int id, int usuarioId);
         Task AlterarPreLancamentoAsync();
     }
 }

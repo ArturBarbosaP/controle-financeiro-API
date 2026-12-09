@@ -462,6 +462,65 @@ namespace MoneyAPI.Services
             return response;
         }
 
+        public async Task<ResponseDto> DeleteParceladoAsync(int id, int usuarioId)
+        {
+            ResponseDto response = new();
+
+            try
+            {
+                Lancamento lancamento = await _repository.GetLancamentoById(id, usuarioId) ?? throw new NullReferenceException("O lançamento não existe!");
+
+                if (!Regex.IsMatch(lancamento.Descricao, @"^[0-9]+/[0-9]+"))
+                {
+                    response.Sucesso = false;
+                    response.Erro = "O lançamento não é parcelado!";
+                    response.StatusCode = 400;
+                    return response;
+                }
+
+                Conta conta = await _contaRepository.GetContaById(lancamento.ContaId, usuarioId) ?? throw new NullReferenceException("Conta não encontrada!");
+
+                Cartao? cartao = lancamento.CartaoId != null ? await _cartaoRepository.GetCartaoById((int)lancamento.CartaoId, usuarioId) ?? throw new NullReferenceException("Cartão não encontrado!") : null;
+                Conta? contaDestino = lancamento.ContaDestinoId != null ? await _contaRepository.GetContaById((int)lancamento.ContaDestinoId, usuarioId) ?? throw new NullReferenceException("Conta destino não encontrada!") : null;
+
+                List<Lancamento> lancamentos = await _repository.GetLancamentosParceladosByLancamento(lancamento, usuarioId);
+
+                if (lancamentos.Count == 0)
+                    throw new NullReferenceException("O lançamento não existe!");
+
+                foreach (Lancamento l in lancamentos)
+                {
+                    if (cartao == null) //apenas voltar com o valor do lancamento pro saldo
+                        AtualizarSaldo(contaDestino == null ? l.Valor * -1 : l.Valor, l.PreLancamento, conta, contaDestino); //mantendo o valor pra lancamento de transferencia
+                    else
+                        await AtualizarCartao(l, cartao, usuarioId, false, true);
+
+                    _repository.Delete(l);
+                }
+
+                if (!await _repository.SaveChanges())
+                    throw new Exception("Não foi possível excluir no banco!");
+
+                response.Sucesso = true;
+            }
+            catch (NullReferenceException ex)
+            {
+                _logger.LogError(ex, "Erro de NullReferenceException no método {Method} | ID: {ID} | UsuarioId: {UsuarioId}", nameof(this.DeleteParceladoAsync), id, usuarioId);
+                response.Sucesso = false;
+                response.Erro = ex.Message;
+                response.StatusCode = 404;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Erro no método {Method} | ID: {ID} | UsuarioId: {UsuarioId}", nameof(this.DeleteParceladoAsync), id, usuarioId);
+                response.Sucesso = false;
+                response.Erro = ex.Message + "\n" + ex.InnerException;
+                response.StatusCode = 500;
+            }
+
+            return response;
+        }
+
         public async Task<ResponseLancamentoDto> GetLancamentoByIdAsync(int id, int usuarioId)
         {
             return _mapper.Map<ResponseLancamentoDto>(await _repository.GetLancamentoById(id, usuarioId));
