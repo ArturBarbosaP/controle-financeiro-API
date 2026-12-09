@@ -96,6 +96,16 @@ namespace MoneyAPI.Repositories
                 .ToListAsync();
         }
 
+        public async Task<List<Lancamento>> GetLancamentosParceladosByLancamento(Lancamento lancamento, int usuarioId)
+        {
+            return await _context.Lancamentos
+                .Where(u => u.UsuarioId == usuarioId)
+                .Where(l => Guid.Equals(l.Identificador, lancamento.Identificador)
+                    && l.Data >= lancamento.Data
+                    && Regex.IsMatch(l.Descricao, @"^[0-9]+/[0-9]+"))
+                .ToListAsync();
+        }
+
         public async Task<List<Lancamento>> GetLancamentosPreLancamentoOld()
         {
             return await _context.Lancamentos

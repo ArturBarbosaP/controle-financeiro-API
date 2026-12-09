@@ -15,6 +15,8 @@ namespace MoneyAPI.Repositories.Interfaces
 
         Task<List<Lancamento>> GetLancamentosFixosByLancamento(Lancamento lancamento, int usuarioId);
 
+        Task<List<Lancamento>> GetLancamentosParceladosByLancamento(Lancamento lancamento, int usuarioId);
+
         Task<List<Lancamento>> GetLancamentosPreLancamentoOld();
 
         Task<decimal> GetLancamentosParceladosNaFatura(int cartaoId, DateOnly dataInicio, DateOnly dataFim);
