@@ -372,10 +372,12 @@ namespace MoneyAPI.Services
                 Cartao? cartao = lancamento.CartaoId != null ? await _cartaoRepository.GetCartaoById((int)lancamento.CartaoId, usuarioId) ?? throw new NullReferenceException("Cartão não encontrado!") : null;
                 Conta? contaDestino = lancamento.ContaDestinoId != null ? await _contaRepository.GetContaById((int)lancamento.ContaDestinoId, usuarioId) ?? throw new NullReferenceException("Conta destino não encontrada!") : null;
 
+                bool parcelado = Regex.IsMatch(lancamento.Descricao, @"^[0-9]+/[0-9]+");
+
                 if (cartao == null) //apenas voltar com o valor do lancamento pro saldo
                     AtualizarSaldo(contaDestino == null ? lancamento.Valor * -1 : lancamento.Valor, lancamento.PreLancamento, conta, contaDestino); //mantendo o valor pra lancamento de transferencia
                 else
-                    await AtualizarCartao(lancamento, cartao, usuarioId, false, true);
+                    await AtualizarCartao(lancamento, cartao, usuarioId, parcelado, true);
 
                 _repository.Delete(lancamento);
 
@@ -493,7 +495,7 @@ namespace MoneyAPI.Services
                     if (cartao == null) //apenas voltar com o valor do lancamento pro saldo
                         AtualizarSaldo(contaDestino == null ? l.Valor * -1 : l.Valor, l.PreLancamento, conta, contaDestino); //mantendo o valor pra lancamento de transferencia
                     else
-                        await AtualizarCartao(l, cartao, usuarioId, false, true);
+                        await AtualizarCartao(l, cartao, usuarioId, true, true);
 
                     _repository.Delete(l);
                 }
@@ -684,8 +686,13 @@ namespace MoneyAPI.Services
             Categoria categoriaFatura = await _categoriaRepository.GetCategoriaPadraoFatura(usuarioId);
             DateOnly dataInicioFatura = cartao.DataFechamento.AddMonths(-1);
             DateOnly dataFinalFatura = cartao.DataFechamento.AddDays(-1);
-            
+           
             int addMonths = 0;
+
+            if (parcelado && excluir && lancamento.Data >= dataInicioFatura)
+            {
+                cartao.ValorParcelado -= valorOperacao;
+            }
 
             if (!parcelado && (lancamento.Data >= dataInicioFatura && lancamento.Data <= dataFinalFatura)) //fatura atual
             {
@@ -753,24 +760,25 @@ namespace MoneyAPI.Services
 
             bool antigoTemCartao = antigo.CartaoId != null;
             bool novoTemCartao = novo.CartaoId != null;
+            bool parcelado = Regex.IsMatch(antigo.Descricao, @"^[0-9]+/[0-9]+");
 
             if (antigoTemCartao)
                 antigoCartao = await _cartaoRepository.GetCartaoById((int)antigo.CartaoId!, usuarioId) ?? throw new NullReferenceException("Cartão não encontrado!");
 
             if (!antigoTemCartao && novoTemCartao) //não tinha cartão, agora tem
             {
-                await AtualizarCartao(novo, novoCartao, usuarioId, false);
+                await AtualizarCartao(novo, novoCartao, usuarioId, parcelado);
                 AtualizarSaldo(antigo.Valor * -1, antigo.PreLancamento, conta); //voltando o valor para o saldo
             }
             else if (antigoTemCartao && !novoTemCartao) //tinha cartão, agora não tem
             {
-                await AtualizarCartao(antigo, antigoCartao!, usuarioId, false, true);
+                await AtualizarCartao(antigo, antigoCartao!, usuarioId, parcelado, true);
                 AtualizarSaldo(novo.Valor, novo.PreLancamento, conta); //tirando o valor do saldo    
             }
             else if (antigoTemCartao && novoTemCartao) //tinha e tem cartão, mesmo sendo diferentes
             {
-                await AtualizarCartao(novo, novoCartao, usuarioId, false);
-                await AtualizarCartao(antigo, antigoCartao!, usuarioId, false, true);
+                await AtualizarCartao(novo, novoCartao, usuarioId, parcelado);
+                await AtualizarCartao(antigo, antigoCartao!, usuarioId, parcelado, true);
             }
         }
 
