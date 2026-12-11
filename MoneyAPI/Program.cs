@@ -174,38 +174,35 @@ app.UseSerilogRequestLogging(opts =>
         var method = httpContext.Request.Method;
         var statusCode = httpContext.Response.StatusCode;
 
-        if (statusCode >= 400)
+        if (method == "POST" || method == "PUT")
         {
-            if (method == "POST" || method == "PUT")
-            {
-                httpContext.Request.Body.Position = 0;
-                using var requestReader = new StreamReader(httpContext.Request.Body, leaveOpen: true);
-                var requestBody = await requestReader.ReadToEndAsync();
-                try
-                {   //tentando estruturar o body
-                    var requestBodyObj = Newtonsoft.Json.Linq.JToken.Parse(requestBody);
-                    diagnosticContext.Set("RequestBody", Utils.ConverterParaDestruturavel(requestBodyObj), destructureObjects: true);
-                }
-                catch
-                {
-                    diagnosticContext.Set("RequestBody", requestBody);
-                }
+            httpContext.Request.Body.Position = 0;
+            using var requestReader = new StreamReader(httpContext.Request.Body, leaveOpen: true);
+            var requestBody = await requestReader.ReadToEndAsync();
+            try
+            {   //tentando estruturar o body
+                var requestBodyObj = Newtonsoft.Json.Linq.JToken.Parse(requestBody);
+                diagnosticContext.Set("RequestBody", Utils.ConverterParaDestruturavel(requestBodyObj), destructureObjects: true);
             }
-
-            if (httpContext.Response.Body.CanSeek)
+            catch
             {
-                httpContext.Response.Body.Position = 0;
-                using var responseReader = new StreamReader(httpContext.Response.Body, leaveOpen: true);
-                var responseBody = await responseReader.ReadToEndAsync();
-                try
-                {
-                    var responseBodyObj = Newtonsoft.Json.Linq.JToken.Parse(responseBody);
-                    diagnosticContext.Set("ResponseBody", Utils.ConverterParaDestruturavel(responseBodyObj), destructureObjects: true);
-                }
-                catch
-                {
-                    diagnosticContext.Set("ResponseBody", responseBody);
-                }
+                diagnosticContext.Set("RequestBody", requestBody);
+            }
+        }
+
+        if (httpContext.Response.Body.CanSeek)
+        {
+            httpContext.Response.Body.Position = 0;
+            using var responseReader = new StreamReader(httpContext.Response.Body, leaveOpen: true);
+            var responseBody = await responseReader.ReadToEndAsync();
+            try
+            {
+                var responseBodyObj = Newtonsoft.Json.Linq.JToken.Parse(responseBody);
+                diagnosticContext.Set("ResponseBody", Utils.ConverterParaDestruturavel(responseBodyObj), destructureObjects: true);
+            }
+            catch
+            {
+                diagnosticContext.Set("ResponseBody", responseBody);
             }
         }
     };
