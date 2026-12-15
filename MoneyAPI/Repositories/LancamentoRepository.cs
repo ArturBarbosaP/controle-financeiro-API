@@ -270,5 +270,59 @@ namespace MoneyAPI.Repositories
                 .OrderBy(x => x.Data)
                 .ToListAsync();
         }
+
+        public async Task<IEnumerable<Lancamento>> PesquisarLancamentos(PesquisaLancamentoDto pesquisaDto, int usuarioId)
+        {
+            var query = _context.Lancamentos
+                .Include(x => x.Conta)
+                .Include(x => x.Categoria)
+                .Include(x => x.Cartao)
+                .Include(x => x.ContaDestino)
+                .Where(x => x.UsuarioId == usuarioId)
+                .AsQueryable();
+
+            if (!pesquisaDto.Id.HasValue)
+            {
+                if (!string.IsNullOrWhiteSpace(pesquisaDto.Descricao))
+                    query = query.Where(l => l.Descricao.Contains(pesquisaDto.Descricao));
+
+                if (!string.IsNullOrWhiteSpace(pesquisaDto.Observacao))
+                    query = query.Where(l => l.Observacao!.Contains(pesquisaDto.Observacao));
+
+                if (!string.IsNullOrWhiteSpace(pesquisaDto.Tipo))
+                    query = query.Where(l => l.Tipo == pesquisaDto.Tipo);
+
+                if (pesquisaDto.ContaId.HasValue)
+                    query = query.Where(l => l.ContaId == pesquisaDto.ContaId);
+
+                if (pesquisaDto.ContaDestinoId.HasValue)
+                    query = query.Where(l => l.ContaDestinoId == pesquisaDto.ContaDestinoId);
+
+                if (pesquisaDto.CartaoId.HasValue)
+                    query = query.Where(l => l.CartaoId == pesquisaDto.CartaoId);
+
+                if (pesquisaDto.CategoriaId.HasValue)
+                    query = query.Where(l => l.CategoriaId == pesquisaDto.CategoriaId);
+
+                if (pesquisaDto.DataInicio.HasValue)
+                    query = query.Where(l => l.Data >= pesquisaDto.DataInicio.Value);
+
+                if (pesquisaDto.DataFim.HasValue)
+                    query = query.Where(l => l.Data <= pesquisaDto.DataFim.Value);
+
+                if (pesquisaDto.PreLancamento.HasValue)
+                    query = query.Where(l => l.PreLancamento == pesquisaDto.PreLancamento.Value);
+
+                if (pesquisaDto.Fixo.HasValue)
+                    query = query.Where(l => l.Fixo == pesquisaDto.Fixo.Value);
+
+                if (pesquisaDto.Valor.HasValue)
+                    query = query.Where(l => l.Valor == pesquisaDto.Valor.Value);
+            }
+            else
+                query = query.Where(l => l.Id == pesquisaDto.Id);
+
+            return await query.OrderByDescending(l => l.Data).Take(200).ToListAsync();
+        }
     }
 }

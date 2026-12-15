@@ -255,5 +255,20 @@ namespace MoneyAPI.Controllers
 
             return Ok();
         }
+
+        [SwaggerOperation(Summary = "Pesquisar lançamento", Description = "Pesquisa por lançamentos com os campos preenchidos e retorna uma lista com o resultado")]
+        [ProducesResponseType(200)]
+        [ProducesResponseType(400)]
+        [ProducesResponseType(401)]
+        [HttpPost("[action]")]
+        public async Task<IActionResult> Pesquisa([FromBody] PesquisaLancamentoDto pesquisaDto)
+        {
+            if (UsuarioId == null)
+                return Unauthorized();
+
+            IEnumerable<ResponseLancamentoDto> response = await _service.PesquisarLancamentosAsync(pesquisaDto, UsuarioId.Value);
+
+            return Ok(response);
+        }
     }
 }

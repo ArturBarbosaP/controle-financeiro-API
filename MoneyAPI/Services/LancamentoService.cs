@@ -809,6 +809,11 @@ namespace MoneyAPI.Services
                 throw new Exception("Não foi possível alterar no banco no banco!");
         }
 
+        public async Task<IEnumerable<ResponseLancamentoDto>> PesquisarLancamentosAsync(PesquisaLancamentoDto pesquisaDto, int usuarioId)
+        {
+            return _mapper.Map<IEnumerable<ResponseLancamentoDto>>(await _repository.PesquisarLancamentos(pesquisaDto, usuarioId));
+        }
+
         #endregion
 
         #region Auxiliares

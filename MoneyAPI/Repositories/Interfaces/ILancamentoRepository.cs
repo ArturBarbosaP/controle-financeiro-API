@@ -36,5 +36,7 @@ namespace MoneyAPI.Repositories.Interfaces
         Task<IEnumerable<GastosPorCategoriaDto>> GetLancamentosGroupByCategoriaAnual(int usuarioId, DateOnly data);
 
         Task<IEnumerable<Lancamento>> GetLancamentosCartao(int usuarioId, int mes, int ano, int cartaoId);
+
+        Task<IEnumerable<Lancamento>> PesquisarLancamentos(PesquisaLancamentoDto pesquisaDto, int usuarioId);
     }
 }
