@@ -78,9 +78,9 @@ namespace MoneyAPI.Helpers
             CreateMap<Lancamento, ResponseLancamentoDto>()
                 .ForMember(dest => dest.CategoriaNome, opt => opt.MapFrom(src => src.Categoria.Nome))
                 .ForMember(dest => dest.CategoriaCor, opt => opt.MapFrom(src => src.Categoria.Cor))
-                .ForMember(dest => dest.CartaoNome, opt => opt.MapFrom(src => src.Cartao.Nome))
+                .ForMember(dest => dest.CartaoNome, opt => opt.MapFrom(src => src.Cartao!.Nome))
                 .ForMember(dest => dest.ContaNome, opt => opt.MapFrom(src => src.Conta.Nome))
-                .ForMember(dest => dest.ContaDestinoNome, opt => opt.MapFrom(src => src.ContaDestino.Nome));
+                .ForMember(dest => dest.ContaDestinoNome, opt => opt.MapFrom(src => src.ContaDestino!.Nome));
 
             #endregion
         }

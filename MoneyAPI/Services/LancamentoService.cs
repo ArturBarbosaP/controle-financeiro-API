@@ -149,7 +149,19 @@ namespace MoneyAPI.Services
                 }
 
                 if (lancamentoDto.CartaoId == null && lancamento.CartaoId == null)
-                    AtualizarSaldo(lancamento, lancamentoDto, conta, contaDestino);
+                {
+                    Conta contaOrigemAntiga = lancamento.ContaId == lancamentoDto.ContaId
+                        ? conta // não mudou, reaproveita a já buscada
+                        : await _contaRepository.GetContaById(lancamento.ContaId, usuarioId) ?? throw new NullReferenceException("Conta antiga não encontrada!");
+
+                    Conta? contaDestinoAntiga = lancamento.ContaDestinoId == null
+                        ? null
+                        : lancamento.ContaDestinoId == lancamentoDto.ContaDestinoId
+                            ? contaDestino // não mudou, reaproveita
+                            : await _contaRepository.GetContaById((int)lancamento.ContaDestinoId, usuarioId) ?? throw new NullReferenceException("Conta destino antiga não encontrada!");
+
+                    AtualizarSaldo(lancamento, lancamentoDto, contaOrigemAntiga, conta, contaDestinoAntiga, contaDestino);
+                }
                 else
                     await AtualizarCartao(lancamento, lancamentoDto, cartao!, conta, usuarioId);
 
@@ -235,8 +247,20 @@ namespace MoneyAPI.Services
 
                     CalcularPreLancamento(lancamentoDto);
 
-                    if (lancamentoDto.CartaoId == null && lancamento.CartaoId == null)
-                        AtualizarSaldo(l, lancamentoDto, conta, contaDestino);
+                    if (lancamentoDto.CartaoId == null && l.CartaoId == null)
+                    {
+                        Conta contaOrigemAntiga = l.ContaId == lancamentoDto.ContaId
+                            ? conta // não mudou, reaproveita a já buscada
+                            : await _contaRepository.GetContaById(l.ContaId, usuarioId) ?? throw new NullReferenceException("Conta antiga não encontrada!");
+
+                        Conta? contaDestinoAntiga = l.ContaDestinoId == null
+                            ? null
+                            : l.ContaDestinoId == lancamentoDto.ContaDestinoId
+                                ? contaDestino // não mudou, reaproveita
+                                : await _contaRepository.GetContaById((int)l.ContaDestinoId, usuarioId) ?? throw new NullReferenceException("Conta destino antiga não encontrada!");
+
+                        AtualizarSaldo(l, lancamentoDto, contaOrigemAntiga, conta, contaDestinoAntiga, contaDestino);
+                    }
                     else
                         await AtualizarCartao(l, lancamentoDto, cartao!, conta, usuarioId);
 
@@ -324,8 +348,20 @@ namespace MoneyAPI.Services
 
                     CalcularPreLancamento(lancamentoDto);
 
-                    if (lancamentoDto.CartaoId == null && lancamento.CartaoId == null)
-                        AtualizarSaldo(l, lancamentoDto, conta, contaDestino);
+                    if (lancamentoDto.CartaoId == null && l.CartaoId == null)
+                    {
+                        Conta contaOrigemAntiga = l.ContaId == lancamentoDto.ContaId
+                            ? conta // não mudou, reaproveita a já buscada
+                            : await _contaRepository.GetContaById(l.ContaId, usuarioId) ?? throw new NullReferenceException("Conta antiga não encontrada!");
+
+                        Conta? contaDestinoAntiga = l.ContaDestinoId == null
+                            ? null
+                            : l.ContaDestinoId == lancamentoDto.ContaDestinoId
+                                ? contaDestino // não mudou, reaproveita
+                                : await _contaRepository.GetContaById((int)l.ContaDestinoId, usuarioId) ?? throw new NullReferenceException("Conta destino antiga não encontrada!");
+
+                        AtualizarSaldo(l, lancamentoDto, contaOrigemAntiga, conta, contaDestinoAntiga, contaDestino);
+                    }
                     else
                         await AtualizarCartao(l, lancamentoDto, cartao!, conta, usuarioId);
 
@@ -625,27 +661,30 @@ namespace MoneyAPI.Services
             }
         }
 
-        private void AtualizarSaldo(Lancamento antigo, RequestLancamentoDto novo, Conta conta, Conta? contaDestino) //trigger update e pr_AlterarTransf no banco antigo
+        private void AtualizarSaldo(Lancamento antigo, RequestLancamentoDto novo, Conta contaOrigemAntiga, Conta contaOrigemNova, Conta? contaDestinoAntiga, Conta? contaDestinoNova) //trigger update e pr_AlterarTransf no banco antigo
         {
-            decimal antigoEfetivo = antigo.PreLancamento ? 0 : antigo.Valor;
-            decimal novoEfetivo = novo.PreLancamento ? 0 : novo.Valor;
-            decimal ajuste = novoEfetivo - antigoEfetivo;
+            decimal antigoValor = antigo.PreLancamento ? 0 : antigo.Valor;
+            decimal novoValor = novo.PreLancamento ? 0 : novo.Valor;
 
-            if (ajuste == 0)
-                return;
+            decimal antigoEfeitoOrigem = contaDestinoAntiga != null ? antigoValor * -1 : antigoValor;
+            decimal novoEfeitoOrigem = contaDestinoNova != null ? novoValor * -1 : novoValor;
 
-            if (contaDestino != null)
+            contaOrigemAntiga.Saldo -= antigoEfeitoOrigem;
+            contaOrigemNova.Saldo += novoEfeitoOrigem;
+            _contaRepository.Update(contaOrigemAntiga);
+            _contaRepository.Update(contaOrigemNova);
+
+            if (contaDestinoAntiga != null)
             {
-                conta.Saldo -= ajuste;
-                contaDestino.Saldo += ajuste;
-                _contaRepository.Update(contaDestino);
+                contaDestinoAntiga.Saldo -= antigoValor;
+                _contaRepository.Update(contaDestinoAntiga);
             }
-            else
+
+            if (contaDestinoNova != null)
             {
-                conta.Saldo += ajuste;
-            }  
-            
-            _contaRepository.Update(conta);
+                contaDestinoNova.Saldo += novoValor;
+                _contaRepository.Update(contaDestinoNova);
+            }
         }
 
         private void AtualizarSaldo(decimal valor, bool preLancamento, Conta conta, Conta? contaDestino = null) //pr_AlterarSaldo no banco antigo
