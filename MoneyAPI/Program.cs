@@ -80,7 +80,7 @@ builder.Services.AddQuartz(q =>
     q.AddTrigger(opt =>
         opt.ForJob(jobKey)
         .WithIdentity("AlterarPreLancamentoAndFaturaJob-trigger")
-        .WithCronSchedule("0 0 7 * * ?") //todod dia as 7 horas
+        .WithCronSchedule("0 0 9 * * ?") //todod dia as 9 horas
     );
 
     JobKey sessaoJobKey = new("ResetarSessionsJob");

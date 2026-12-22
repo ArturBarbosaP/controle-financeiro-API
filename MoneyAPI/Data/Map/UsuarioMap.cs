@@ -29,6 +29,12 @@ namespace MoneyAPI.Data.Map
                 .IsRequired()
                 .IsFixedLength();
 
+            builder.Property(x => x.ChaveNtfy)
+                .HasColumnName("CHAVE_NTFY")
+                .HasColumnType("char(36)")
+                .IsRequired()
+                .IsFixedLength();
+
             builder.HasIndex(x => x.NomeUsuario)
                 .IsUnique()
                 .HasDatabaseName("usuario_unique");

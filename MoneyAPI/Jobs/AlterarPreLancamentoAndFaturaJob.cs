@@ -44,6 +44,19 @@ namespace MoneyAPI.Jobs
                 }
             }
 
+            using (var scope = _scopeFactory.CreateScope())
+            {
+                try
+                {
+                    var notificacaoService = scope.ServiceProvider.GetRequiredService<INotificacaoService>();
+                    await notificacaoService.EnviarNotificacoes();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Erro ao enviar notificação ao Ntfy, ResetarFatura");
+                }
+            }
+
             _logger.LogInformation("Job AlterarPreLancamentoAndFaturaJob finalizado: {Hora}", DateTime.Now);
         }
     }

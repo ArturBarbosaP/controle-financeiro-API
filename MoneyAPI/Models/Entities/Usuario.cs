@@ -8,6 +8,8 @@
 
         public string Senha { get; set; }
 
+        public Guid ChaveNtfy { get; set; }
+
         public List<Categoria> Categorias { get; set; }
 
         public List<Conta> Contas { get; set; }

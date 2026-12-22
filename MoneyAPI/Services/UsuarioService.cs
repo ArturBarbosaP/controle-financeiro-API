@@ -43,6 +43,8 @@ namespace MoneyAPI.Services
 
                 Usuario usuarioInsert = _mapper.Map<Usuario>(usuarioDto);
 
+                usuarioInsert.ChaveNtfy = Guid.NewGuid();
+
                 _repository.Add(usuarioInsert);
 
                 if (!await _repository.SaveChanges())
